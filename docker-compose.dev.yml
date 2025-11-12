@@ -1,0 +1,57 @@
+# Development environment with local PostgreSQL and Redis
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: kunaka_db_dev
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=kunaka_db
+      - POSTGRES_USER=kunaka_user
+      - POSTGRES_PASSWORD=kunaka_password
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    container_name: kunaka_redis_dev
+    ports:
+      - "6379:6379"
+
+  web:
+    build: .
+    container_name: kunaka_web_dev
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DEBUG=True
+      - DATABASE_URL=postgresql://kunaka_user:kunaka_password@db:5432/kunaka_db
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    depends_on:
+      - db
+      - redis
+
+  celery:
+    build: .
+    container_name: kunaka_celery_dev
+    command: celery -A core worker --loglevel=info
+    volumes:
+      - .:/app
+    environment:
+      - DEBUG=True
+      - DATABASE_URL=postgresql://kunaka_user:kunaka_password@db:5432/kunaka_db
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      - db
+      - redis
+
+volumes:
+  postgres_data_dev:
