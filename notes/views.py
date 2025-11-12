@@ -54,13 +54,39 @@ class NoteViewSet(viewsets.ModelViewSet):
         target_language = request_serializer.validated_data['target_language']
         async_processing = request_serializer.validated_data.get('async_processing', False)
         
-        # Check if translation already exists
+        # Check cache first (this allows fast responses when async task has cached result)
+        cache_key = f"translation:{note.id}:{target_language}"
+        cached_result = cache.get(cache_key)
+        if cached_result:
+            response_data = {
+                'note_id': note.id,
+                'original_text': note.text,
+                'original_language': note.language,
+                'translated_text': cached_result.get('translated_text'),
+                'target_language': cached_result.get('target_language', target_language),
+                'translation_id': cached_result.get('translation_id'),
+                'cached': True,
+                'processing_async': False
+            }
+            return Response(response_data, status=status.HTTP_200_OK)
+
+        # Check if translation already exists in DB
         existing_translation = Translation.objects.filter(
             note=note,
             target_language=target_language
         ).first()
-        
+
         if existing_translation:
+            # Also populate cache for future quick responses
+            try:
+                cache.set(cache_key, {
+                    'translation_id': existing_translation.id,
+                    'translated_text': existing_translation.translated_text,
+                    'target_language': target_language,
+                }, timeout=60 * 60)
+            except Exception:
+                pass
+
             response_data = {
                 'note_id': note.id,
                 'original_text': note.text,

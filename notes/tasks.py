@@ -44,6 +44,17 @@ def translate_note_async(self, note_id, target_language):
             target_language=target_language,
             translation_method='deep-translator-async'
         )
+        # Cache the translation result for quick retrieval by the API
+        try:
+            cache_key = f"translation:{note.id}:{target_language}"
+            cache.set(cache_key, {
+                'translation_id': translation.id,
+                'translated_text': translated_text,
+                'target_language': target_language,
+            }, timeout=60 * 60)  # cache for 1 hour
+            logger.info(f"Cached translation under key {cache_key}")
+        except Exception:
+            logger.exception("Failed to write translation to cache")
         
         logger.info(f"Successfully translated note {note_id} to {target_language}")
         

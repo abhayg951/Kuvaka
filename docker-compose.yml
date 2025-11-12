@@ -1,23 +1,6 @@
 version: '3.8'
 
 services:
-  # PostgreSQL Database
-  db:
-    image: postgres:15-alpine
-    container_name: kunaka_db
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    environment:
-      - POSTGRES_DB=kunaka_db
-      - POSTGRES_USER=kunaka_user
-      - POSTGRES_PASSWORD=kunaka_password
-    ports:
-      - "5432:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U kunaka_user -d kunaka_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   # Redis Cache
   redis:
@@ -45,14 +28,11 @@ services:
     environment:
       - DEBUG=False
       - SECRET_KEY=your-production-secret-key-change-this
-      - DATABASE_URL=postgresql://kunaka_user:kunaka_password@db:5432/kunaka_db
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
       - ALLOWED_HOSTS=localhost,127.0.0.1
     depends_on:
-      db:
-        condition: service_healthy
       redis:
         condition: service_healthy
     healthcheck:
@@ -71,12 +51,10 @@ services:
     environment:
       - DEBUG=False
       - SECRET_KEY=your-production-secret-key-change-this
-      - DATABASE_URL=postgresql://kunaka_user:kunaka_password@db:5432/kunaka_db
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
     depends_on:
-      - db
       - redis
     restart: on-failure
 
@@ -90,16 +68,13 @@ services:
     environment:
       - DEBUG=False
       - SECRET_KEY=your-production-secret-key-change-this
-      - DATABASE_URL=postgresql://kunaka_user:kunaka_password@db:5432/kunaka_db
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
     depends_on:
-      - db
       - redis
     restart: on-failure
 
 volumes:
-  postgres_data:
   static_volume:
   media_volume:
